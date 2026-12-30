@@ -4,6 +4,7 @@
 import argparse
 import logging
 
+import pandas as pd
 import wandb
 
 
@@ -13,15 +14,61 @@ logger = logging.getLogger()
 
 def go(args):
     run = wandb.init(job_type="basic_cleaning")
-    run.config.update(args)
+    run.config.update(vars(args))
 
-    # Download input artifact. This will also log that this script is using this
+    # Download input artifacst. This will also log that this script is using this
     # particular version of the artifact.
-    # artifact_local_path = run.use_artifact(args.input_artifact).file()
+    artifact_local_path = run.use_artifact(args.input_artifact).file()
 
     ######################
-    # YOUR CODE HERE     #
+    # YOUR CODE HERE #
     ######################
+
+    # Load the dataset
+    logger.info("Loading dataset")
+    df = pd.read_csv(artifact_local_path)
+
+    logger.info(f"Original dataset shape: {df.shape}")
+
+    # Filter rental prices
+    df = df[
+        df["price"].between(
+            args.min_price,
+            args.max_price,
+            inclusive="both"
+        )
+    ].copy()
+
+    logger.info(f"Dataset shape after price filtering: {df.shape}")
+
+    # Convert last_review to datetime
+    df["last_review"] = pd.to_datetime(
+        df["last_review"],
+        errors="coerce"
+    )
+
+    # Preserve missing values for later preprocessing
+
+    # Save cleaned dataset
+    df.to_csv("clean_sample.csv", index=False)
+
+    logger.info("Cleaned dataset saved")
+
+    # Create output artifact
+    artifact = wandb.Artifact(
+        name=args.output_artifact,
+        type=args.output_type,
+        description=args.output_description,
+    )
+
+    artifact.add_file("clean_sample.csv")
+
+    # Upload cleaned dataset
+    run.log_artifact(artifact)
+
+    logger.info("Cleaned dataset uploaded to W&B")
+
+    run.finish()
 
 
 if __name__ == "__main__":
@@ -29,38 +76,43 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--input_artifact",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=str,
+        help="Name and version of the input W&B artifact",
         required=True,
     )
+
     parser.add_argument(
         "--output_artifact",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=str,
+        help="Name of the cleaned output artifact",
         required=True,
     )
+
     parser.add_argument(
         "--output_type",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=str,
+        help="Type of the output W&B artifact",
         required=True,
     )
+
     parser.add_argument(
         "--output_description",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=str,
+        help="Description of the cleaned dataset",
         required=True,
     )
+
     parser.add_argument(
         "--min_price",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=float,
+        help="Minimum rental price to retain",
         required=True,
     )
+
     parser.add_argument(
         "--max_price",
-        type=## INSERT TYPE HERE: str, float or int,
-        help=## INSERT DESCRIPTION HERE,
+        type=float,
+        help="Maximum rental price to retain",
         required=True,
     )
 
