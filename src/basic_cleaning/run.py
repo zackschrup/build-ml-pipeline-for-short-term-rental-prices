@@ -13,6 +13,21 @@ logger = logging.getLogger()
 
 
 def go(args):
+    """
+    Clean the data and upload the result to W&B.
+    Download the input artifact, remove properties from outside the price range
+    and geographic boundaries, convert last_review to datetime, and save the 
+    cleaned dataset as a new artifact.
+
+    Args:
+        args: Command-line arguments containing
+        input_artifact (str): Input W&B dataset artifact.
+        output_artifact (str): Name of the output artifact.
+        output_type (str): Type of the output artifact.
+        output_description (str): Description of the output artifact.
+        min_price (float): Minimum acceptable rental price.
+        max_price (float): Maximum acceptable rental price.
+    """
     run = wandb.init(job_type="basic_cleaning")
     run.config.update(vars(args))
 
@@ -20,9 +35,6 @@ def go(args):
     # particular version of the artifact.
     artifact_local_path = run.use_artifact(args.input_artifact).file()
 
-    ######################
-    # YOUR CODE HERE #
-    ######################
 
     # Load the dataset
     logger.info("Loading dataset")
